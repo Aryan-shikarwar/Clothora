@@ -34,6 +34,8 @@ interface DatabaseOrderPayload {
  * Saves a new order to the database.
  */
 export async function saveOrderToDb(orderData: DatabaseOrderPayload): Promise<ClientOrderItem | null> {
+  const clerkUser = await currentUser();
+  if (!clerkUser?.id || !orderData || orderData.userId !== clerkUser.id) return null;
   const {
     userId, designPrompt, designBasePrompt, designImageUrl, designSize, designMaterial,
     shippingAddressFullName, shippingAddressStreet, shippingAddressCity, shippingAddressState, shippingAddressZipCode, shippingAddressCountry,
