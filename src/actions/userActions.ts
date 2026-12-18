@@ -68,9 +68,9 @@ export async function updateUserProfile(
   const clerkUser = await currentUser();
   if (!clerkUser?.id || !userId || clerkUser.id !== userId) return null;
 
-  const allowed: Array<keyof Pick<AppUser, 'full_name' | 'email' | 'phone_number'>> = [
+  // Email is synchronized from Clerk's verified primary email, never accepted from this client action.
+  const allowed: Array<keyof Pick<AppUser, 'full_name' | 'phone_number'>> = [
     'full_name',
-    'email',
     'phone_number',
   ];
   const fields: string[] = [];
