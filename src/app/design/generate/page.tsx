@@ -30,7 +30,7 @@ export default function DesignStep3Page() {
   const [selectedDesignForActions, setSelectedDesignForActions] = useState<Design | null>(null);
 
   // Local state for displaying generated images, derived from Redux state.
-  const [displayedGeneratedImages, setDisplayedGeneratedImages] = useState<string[] | null>(designProgress.generatedImageUrls);
+  const [displayedGeneratedImages, setDisplayedGeneratedImages] = useState<string[] | null>(designProgress.generatedImageUrls ?? null);
 
   useEffect(() => {
     // Redirect if essential previous step data is missing
@@ -44,7 +44,7 @@ export default function DesignStep3Page() {
         dispatch(setCurrentStep(3));
     }
     // Sync local display state with Redux state
-    setDisplayedGeneratedImages(designProgress.generatedImageUrls);
+    setDisplayedGeneratedImages(designProgress.generatedImageUrls ?? null);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [designProgress.basePrompt, designProgress.filters, designProgress.currentStep, designProgress.generatedImageUrls, router, toast, dispatch]);
