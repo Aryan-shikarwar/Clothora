@@ -37,7 +37,7 @@ export async function saveOrderToDb(orderData: DatabaseOrderPayload): Promise<Cl
   const {
     userId, designPrompt, designBasePrompt, designImageUrl, designSize, designMaterial,
     shippingAddressFullName, shippingAddressStreet, shippingAddressCity, shippingAddressState, shippingAddressZipCode, shippingAddressCountry,
-    paymentMethod, paymentCardLast4, orderDate, totalAmount, status // status is optional here, DB handles default
+    paymentMethod, orderDate, totalAmount
   } = orderData;
 
   try {
@@ -50,9 +50,9 @@ export async function saveOrderToDb(orderData: DatabaseOrderPayload): Promise<Cl
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
       RETURNING id, user_id, design_prompt, design_base_prompt, design_image_url, design_size, design_material, shipping_address_full_name, shipping_address_street, shipping_address_city, shipping_address_state, shipping_address_zip_code, shipping_address_country, payment_method, payment_card_last4, order_date, total_amount, status, created_at, updated_at`,
       [
-        userId, designPrompt, designBasePrompt, designImageUrl, designSize, designMaterial,
+        clerkUser.id, designPrompt, designBasePrompt, designImageUrl, designSize, designMaterial,
         shippingAddressFullName, shippingAddressStreet, shippingAddressCity, shippingAddressState, shippingAddressZipCode, shippingAddressCountry,
-        paymentMethod, paymentCardLast4, orderDate, totalAmount, status || 'Processing' // Provide default if not set
+        paymentMethod, null, new Date().toISOString(), totalAmount, 'Pending Payment'
       ]
     );
 
