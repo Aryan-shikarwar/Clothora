@@ -3,7 +3,7 @@
 
 import PaymentForm from '@/components/checkout/PaymentForm';
 import type { Address, Design, PaymentDetails, OrderItem as ReduxOrderItem } from '@/types';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from "@/components/ui/progress";
@@ -19,6 +19,7 @@ import { saveOrderToDb } from '@/actions/orderActions'; // Import the server act
 
 export default function CheckoutPaymentPage() {
   const router = useRouter();
+  const pathname = usePathname();
   const { toast } = useToast();
   const dispatch: AppDispatch = useDispatch();
   const { user, isLoaded: isUserLoaded } = useUser(); // Get user for saving order
@@ -39,7 +40,7 @@ export default function CheckoutPaymentPage() {
 
     // If checkout is already complete (progress 100) AND we are still on this page,
     // it's a safeguard. The primary navigation should come from handlePaymentSubmit.
-    if (checkoutProgress === 100 && router.pathname === '/checkout-payment') {
+    if (checkoutProgress === 100 && pathname === '/checkout-payment') {
         // This might indicate an issue if handlePaymentSubmit didn't navigate.
         // For now, we just return to prevent further logic on this page.
         return;
@@ -111,9 +112,8 @@ export default function CheckoutPaymentPage() {
         shippingAddressZipCode: shippingAddress.zipCode,
         shippingAddressCountry: shippingAddress.country,
         paymentMethod: paymentData.method,
-        paymentCardLast4: paymentData.cardNumber || null,
         orderDate: new Date().toISOString(),
-        totalAmount: 59.99 // Assuming fixed price
+        totalAmount: 1499
     };
 
     try {
@@ -140,7 +140,7 @@ export default function CheckoutPaymentPage() {
             // setIsSubmittingOrder(false); // Not strictly necessary if page unmounts
         }, 300); // Delay can be adjusted
 
-        toast({ title: "Order Placed!", description: "Your order has been successfully placed.", variant: "default" });
+        toast({ title: "Order request received", description: "Your order is saved with payment pending. No payment has been collected.", variant: "default" });
 
     } catch (error) {
         console.error("Failed to process order in handlePaymentSubmit:", error);
