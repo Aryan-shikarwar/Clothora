@@ -6,7 +6,9 @@ import type { OrderItem as ReduxOrderItem, Design, Address, PaymentDetails } fro
 import { currentUser } from '@clerk/nextjs/server';
 
 // This type will be used when returning data to the client, matching Redux OrderItem structure
-export type ClientOrderItem = ReduxOrderItem; 
+export type ClientOrderItem = ReduxOrderItem;
+
+const ORDER_PRICE_INR = 1499; 
 
 // Interface for data to be saved to DB (more aligned with table columns)
 interface DatabaseOrderPayload {
@@ -54,7 +56,7 @@ export async function saveOrderToDb(orderData: DatabaseOrderPayload): Promise<Cl
       [
         clerkUser.id, designPrompt, designBasePrompt, designImageUrl, designSize, designMaterial,
         shippingAddressFullName, shippingAddressStreet, shippingAddressCity, shippingAddressState, shippingAddressZipCode, shippingAddressCountry,
-        paymentMethod, null, new Date().toISOString(), totalAmount, 'Pending Payment'
+        'Pending Payment', null, new Date().toISOString(), ORDER_PRICE_INR, 'Pending Payment'
       ]
     );
 
