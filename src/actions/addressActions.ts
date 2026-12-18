@@ -12,6 +12,21 @@ async function getAuthenticatedUserId(): Promise<string | null> {
   return user?.id ?? null;
 }
 
+function mapAddressRow(row: any): ManagedAddress {
+  return {
+    id: row.id,
+    user_id: row.user_id,
+    fullName: row.full_name,
+    full_name: row.full_name,
+    street: row.street,
+    city: row.city,
+    state: row.state,
+    zipCode: row.zip_code,
+    zip_code: row.zip_code,
+    country: row.country,
+  };
+}
+
 /** Fetch only the signed-in user's saved shipping addresses. */
 export async function getSavedAddresses(_userId?: string): Promise<ManagedAddress[]> {
   const userId = await getAuthenticatedUserId();
@@ -22,18 +37,7 @@ export async function getSavedAddresses(_userId?: string): Promise<ManagedAddres
       'SELECT id, user_id, full_name, street, city, state, zip_code, country FROM user_addresses WHERE user_id = $1 ORDER BY created_at DESC',
       [userId]
     );
-    return result.rows.map((row: any) => ({
-      id: row.id,
-      user_id: row.user_id,
-      fullName: row.full_name,
-      full_name: row.full_name,
-      street: row.street,
-      city: row.city,
-      state: row.state,
-      zipCode: row.zip_code,
-      zip_code: row.zip_code,
-      country: row.country,
-    })) as ManagedAddress[];
+    return result.rows.map(mapAddressRow);
   } catch (error) {
     console.error('Error fetching saved addresses:', error);
     return [];
@@ -52,7 +56,7 @@ export async function addShippingAddress(_userId: string, addressData: Address):
       [userId, fullName, street, city, state, zipCode, country]
     );
     const row = result.rows[0];
-    return row ? { id: row.id, user_id: row.user_id, fullName: row.full_name, full_name: row.full_name, street: row.street, city: row.city, state: row.state, zipCode: row.zip_code, zip_code: row.zip_code, country: row.country } as ManagedAddress : null;
+    return row ? mapAddressRow(row) : null;
   } catch (error) {
     console.error('Error adding shipping address:', error);
     return null;
@@ -89,7 +93,7 @@ export async function updateShippingAddress(addressId: string, addressData: Part
         [addressId, userId]
       );
       const row = current.rows[0];
-      return row ? { id: row.id, user_id: row.user_id, fullName: row.full_name, street: row.street, city: row.city, state: row.state, zipCode: row.zip_code, country: row.country } as ManagedAddress : null;
+      return row ? mapAddressRow(row) : null;
     }
 
     values.push(addressId, userId);
