@@ -8,6 +8,8 @@ import { isAdminUser, getAllAppUsers, getAllOrdersAdmin } from "@/actions/adminA
 import { ShieldAlert } from "lucide-react";
 import type { Metadata } from 'next';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Admin Dashboard | Clothora',
   description: 'Manage users and orders for Clothora.',
