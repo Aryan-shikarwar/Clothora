@@ -5,7 +5,7 @@ import { query } from '@/lib/db';
 import { currentUser } from '@clerk/nextjs/server';
 import type { Address } from '@/types';
 
-export type ManagedAddress = Address & { id: string };
+export type ManagedAddress = Address & { id: string; user_id: string; full_name: string; zip_code: string };
 
 async function getAuthenticatedUserId(): Promise<string | null> {
   const user = await currentUser();
@@ -26,10 +26,12 @@ export async function getSavedAddresses(_userId?: string): Promise<ManagedAddres
       id: row.id,
       user_id: row.user_id,
       fullName: row.full_name,
+      full_name: row.full_name,
       street: row.street,
       city: row.city,
       state: row.state,
       zipCode: row.zip_code,
+      zip_code: row.zip_code,
       country: row.country,
     })) as ManagedAddress[];
   } catch (error) {
@@ -50,7 +52,7 @@ export async function addShippingAddress(_userId: string, addressData: Address):
       [userId, fullName, street, city, state, zipCode, country]
     );
     const row = result.rows[0];
-    return row ? { id: row.id, user_id: row.user_id, fullName: row.full_name, street: row.street, city: row.city, state: row.state, zipCode: row.zip_code, country: row.country } as ManagedAddress : null;
+    return row ? { id: row.id, user_id: row.user_id, fullName: row.full_name, full_name: row.full_name, street: row.street, city: row.city, state: row.state, zipCode: row.zip_code, zip_code: row.zip_code, country: row.country } as ManagedAddress : null;
   } catch (error) {
     console.error('Error adding shipping address:', error);
     return null;
