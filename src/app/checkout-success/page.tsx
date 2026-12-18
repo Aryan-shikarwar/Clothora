@@ -3,7 +3,7 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Home, Package } from 'lucide-react';
+import { Clock3, Home, Package } from 'lucide-react';
 import { Progress } from "@/components/ui/progress";
 import { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
@@ -41,10 +41,10 @@ export default function CheckoutSuccessPage() {
             <span className="text-primary font-semibold">Confirmation</span>
         </div>
       </div>
-      <CheckCircle2 className="w-24 h-24 text-green-500 mb-6" />
-      <h1 className="text-4xl font-bold mb-4">Order Successful!</h1>
+      <Clock3 className="w-24 h-24 text-amber-500 mb-6" />
+      <h1 className="text-4xl font-bold mb-4">Order request received</h1>
       <p className="text-lg text-muted-foreground mb-8 max-w-md">
-        Thank you for your purchase. Your custom AI-designed clothing is being prepared and will be shipped soon.
+        Your order request has been saved. Payment is still pending; the order is not paid or confirmed for shipment.
       </p>
       <div className="flex flex-col sm:flex-row gap-4">
         <Button asChild size="lg" variant="outline">
