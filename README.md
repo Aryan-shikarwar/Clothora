@@ -57,11 +57,10 @@ Use a least-privilege PostgreSQL connection string. Configure production credent
 
 ```bash
 npm run typecheck
-npm run lint
 npm run build
 ```
 
-The CI workflow runs the repository checks on pull requests and pushes. A green CI run is necessary but does not replace integration tests against PostgreSQL, Clerk, and Google AI.
+The CI workflow runs type-checking and a production build on pull requests and pushes. ESLint is not yet configured in this repository; adding a pinned lint toolchain is a follow-up task. A green CI run does not replace integration tests against PostgreSQL, Clerk, and Google AI.
 
 ## Security and known limitations
 
