@@ -1,5 +1,7 @@
 # Clothora — AI-Assisted Custom Clothing Design
 
+**Live demo:** [Clothora](https://clothora.vercel.app/)
+
 Clothora is a Next.js application for exploring and personalizing clothing concepts with AI-generated design imagery. The repository combines a customer-facing storefront, Clerk authentication, PostgreSQL-backed user and order data, and Google AI / Genkit flows.
 
 > **Payment status:** The repository currently does not contain a verified live payment-gateway integration. Order persistence and payment processing are separate concerns; do not treat a submitted order as a captured payment.
