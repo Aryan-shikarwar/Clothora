@@ -1,170 +1,77 @@
-# 👕 Clothora – AI-Powered Custom Clothing Design Platform
+# Clothora — AI-Assisted Custom Clothing Design
 
-Clothora is a full-stack web application that allows users to design custom clothing using AI, personalize size preferences, and place orders—all through a seamless and modern interface. Whether you're creating a personalized T-shirt or customizing a designer shirt, Clothora offers AI-generated design options and a streamlined shopping experience.
+**Live demo:** [Clothora](https://clothora.vercel.app/)
 
----
+Clothora is a Next.js application for exploring and personalizing clothing concepts with AI-generated design imagery. The repository combines a customer-facing storefront, Clerk authentication, PostgreSQL-backed user and order data, and Google AI / Genkit flows.
 
-## 🌐 Live Demo
+> **Payment status:** The repository currently does not contain a verified live payment-gateway integration. Order persistence and payment processing are separate concerns; do not treat a submitted order as a captured payment.
 
-🔗 [Visit Clothora](https://clothora.vercel.app/)
+## Product capabilities
 
+- Clerk-based sign-in and user profile synchronization.
+- AI-assisted clothing prompt refinement and design image generation using Genkit and Google AI.
+- Clothing customization by size and material.
+- Wishlist and saved shipping addresses.
+- Checkout and order-history interfaces.
+- Admin views for users, orders, and order-status management.
 
----
+## Architecture
 
-## 🖼️ Preview
+| Layer | Implementation |
+|---|---|
+| Web application | Next.js App Router, React, TypeScript |
+| Styling and UI | Tailwind CSS, Radix UI components |
+| Authentication | Clerk |
+| Data access | PostgreSQL via `pg` |
+| AI workflows | Genkit with Google AI |
+| Client state | Redux Toolkit and Redux Persist |
+| Validation and forms | Zod, React Hook Form |
 
-<img width="1919" height="909" alt="image" src="https://github.com/user-attachments/assets/eadc0654-741d-49ac-bbb9-68c02e159803" />
+The code is organized under `src/app`, `src/actions`, `src/ai`, `src/components`, `src/lib`, and `src/store`.
 
----
+## Run locally
 
-## 📁 Project Structure
-
-```
-
-clothora/
-├── client/       # Frontend (Next.js + Tailwind CSS)
-├── server/       # Backend (Express.js + Node.js)
-├── public/       # Public assets (APK, static images)
-├── README.md     # Project documentation
-
-````
-
----
-
-## 🚀 Features
-
-### 👤 User Experience
-- Authentication (Login/Signup)
-- Personalized dashboard
-
-### 🎨 AI-Powered Design
-- Design categories: Tees, Shirts, etc.
-- Text prompt input for AI image generation
-- Design results shown dynamically
-
-### 📏 Customization
-- Choose standard or custom size
-- Wishlist to save favorite designs
-
-### 📦 Order Workflow
-- Address and billing entry
-- Order confirmation and success page
-
-### 📱 Responsive UI
-- Fully mobile-friendly
-- Clean UI with Tailwind CSS
-
----
-
-## 🧠 Tech Stack
-
-### Frontend
-- Next.js
-- Tailwind CSS
-- Axios
-- React Router DOM
-
-### Backend
-- Node.js
-- Express.js
-- Multer (file uploads)
-- Cloudinary (for storing images)
-
-### Database
-- PostgreSQL
-
-### AI
-- Gemini API for design generation
-
----
-
-## ⚙️ Installation
-
-### Prerequisites
-- Node.js (v16+)
-- npm or yarn
-- MongoDB Atlas / PostgreSQL setup
-- API keys for AI and image storage
-
-### Clone the Repository
+Requirements: Node.js 20 or newer, npm, PostgreSQL, and the credentials for the integrations you want to use.
 
 ```bash
-git clone https://github.com/alvin-dotcom/clothora.git
-cd clothora
-````
-
-### Setup Client
-
-```bash
-cd client
-npm install
+git clone https://github.com/Aryan-shikarwar/Clothora.git
+cd Clothora
+npm ci
+cp .env.example .env.local
 npm run dev
 ```
 
-### Setup Server
+If `.env.example` is not present in the current branch, configure the variables below manually. Never commit `.env.local`.
 
-```bash
-cd server
-npm install
-npm start
-```
-
----
-
-## 🔐 Environment Variables
-
-### server/.env
+## Environment
 
 ```env
-PORT=5000
-MONGODB_URI=your_mongodb_connection_string
-OPENAI_API_KEY=your_openai_key
-CLOUDINARY_API_KEY=your_cloudinary_key
-CLOUDINARY_SECRET=your_cloudinary_secret
+DATABASE_URL=
+GOOGLE_API_KEY=
+CLERK_SECRET_KEY=
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
+ADMIN_USER_ID=
 ```
 
-### client/.env
+Use a least-privilege PostgreSQL connection string. Configure production credentials in the hosting provider's secret manager, not in source control.
 
-```env
-VITE_API_URL=http://localhost:5000
-```
-
----
-
-## 🧪 Future Enhancements
-
-* ✅ Razorpay / Stripe payment integration
-* ⏳ AR-based try-on previews
-* ⏳ Email updates for orders
-* ⏳ Stock and inventory management
-
----
-
-## 🧑‍💻 Author
-
-**Alvin Albert Michael**
-📧 [gmail](mailto:michaelalvinalbert@gmail.com)
-🔗 [LinkedIn](https://linkedin.com/in/alvin-albert-michael)
-🔗 [Portfolio](https://alvinn.vercel.app)
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome!
+## Quality checks
 
 ```bash
-# Fork the repo
-# Create a new branch
-# Commit your changes
-# Push and open a pull request
+npm run typecheck
+npm run build
 ```
 
----
+The CI workflow runs type-checking and a production build on pull requests and pushes. ESLint is not yet configured in this repository; adding a pinned lint toolchain is a follow-up task. A green CI run does not replace integration tests against PostgreSQL, Clerk, and Google AI.
 
-## 📜 License
+## Security and known limitations
 
-Licensed under the **MIT License**.
-See [`LICENSE`](./LICENSE) for details.
+- Server actions must derive identity from the authenticated Clerk session and enforce row ownership server-side.
+- Orders are not paid merely because an order row exists. A real payment provider, signed server-side verification, idempotency, and a verified order-state transition are required before marking an order paid.
+- Do not collect raw card numbers, expiry dates, or CVVs in application forms. Use a payment provider's hosted checkout or tokenized fields.
+- AI generation should be rate-limited and protected against abuse before public production exposure.
+- Keep database credentials and Google AI credentials server-side.
 
+## Maintainer
 
+Aryan Kumar — [GitHub](https://github.com/Aryan-shikarwar)

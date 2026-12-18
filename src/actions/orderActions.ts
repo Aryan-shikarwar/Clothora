@@ -6,7 +6,9 @@ import type { OrderItem as ReduxOrderItem, Design, Address, PaymentDetails } fro
 import { currentUser } from '@clerk/nextjs/server';
 
 // This type will be used when returning data to the client, matching Redux OrderItem structure
-export type ClientOrderItem = ReduxOrderItem; 
+export type ClientOrderItem = ReduxOrderItem;
+
+const ORDER_PRICE_INR = 1499; 
 
 // Interface for data to be saved to DB (more aligned with table columns)
 interface DatabaseOrderPayload {
@@ -34,10 +36,12 @@ interface DatabaseOrderPayload {
  * Saves a new order to the database.
  */
 export async function saveOrderToDb(orderData: DatabaseOrderPayload): Promise<ClientOrderItem | null> {
+  const clerkUser = await currentUser();
+  if (!clerkUser?.id || !orderData || orderData.userId !== clerkUser.id) return null;
   const {
     userId, designPrompt, designBasePrompt, designImageUrl, designSize, designMaterial,
     shippingAddressFullName, shippingAddressStreet, shippingAddressCity, shippingAddressState, shippingAddressZipCode, shippingAddressCountry,
-    paymentMethod, paymentCardLast4, orderDate, totalAmount, status // status is optional here, DB handles default
+    paymentMethod, orderDate, totalAmount
   } = orderData;
 
   try {
@@ -50,9 +54,9 @@ export async function saveOrderToDb(orderData: DatabaseOrderPayload): Promise<Cl
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17)
       RETURNING id, user_id, design_prompt, design_base_prompt, design_image_url, design_size, design_material, shipping_address_full_name, shipping_address_street, shipping_address_city, shipping_address_state, shipping_address_zip_code, shipping_address_country, payment_method, payment_card_last4, order_date, total_amount, status, created_at, updated_at`,
       [
-        userId, designPrompt, designBasePrompt, designImageUrl, designSize, designMaterial,
+        clerkUser.id, designPrompt, designBasePrompt, designImageUrl, designSize, designMaterial,
         shippingAddressFullName, shippingAddressStreet, shippingAddressCity, shippingAddressState, shippingAddressZipCode, shippingAddressCountry,
-        paymentMethod, paymentCardLast4, orderDate, totalAmount, status || 'Processing' // Provide default if not set
+        'Pending Payment', null, new Date().toISOString(), ORDER_PRICE_INR, 'Pending Payment'
       ]
     );
 

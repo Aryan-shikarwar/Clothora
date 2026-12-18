@@ -3,7 +3,7 @@
 
 import AddressForm from '@/components/checkout/AddressForm';
 import type { Address, Design } from '@/types';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from "@/components/ui/progress";
@@ -19,6 +19,7 @@ import { getSavedAddresses, type ManagedAddress } from '@/actions/addressActions
 
 export default function CheckoutAddressPage() {
   const router = useRouter();
+  const pathname = usePathname();
   const { toast } = useToast();
   const dispatch: AppDispatch = useDispatch();
   const { user, isLoaded: isUserLoaded } = useUser();
@@ -33,7 +34,7 @@ export default function CheckoutAddressPage() {
 
   useEffect(() => {
     // If checkout is already past the address step (e.g., payment or success), don't run these initial checks.
-    if (checkoutProgress >= 66 && router.pathname !== '/checkout-address') { 
+    if (checkoutProgress >= 66 && pathname !== '/checkout-address') { 
         // If user navigates back to address page after completing it,
         // this check might not be necessary, or you might want to allow edits.
         // For now, we prevent the "No design selected" error if progress is advanced.
@@ -50,7 +51,7 @@ export default function CheckoutAddressPage() {
         dispatch(setCheckoutProgress(33));
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentDesign, checkoutProgress, router, toast, dispatch]);
+  }, [currentDesign, checkoutProgress, pathname, router, toast, dispatch]);
 
   useEffect(() => {
     async function fetchUserAddresses() {

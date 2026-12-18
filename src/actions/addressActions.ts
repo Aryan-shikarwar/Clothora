@@ -2,108 +2,124 @@
 'use server';
 
 import { query } from '@/lib/db';
+import { currentUser } from '@clerk/nextjs/server';
 import type { Address } from '@/types';
 
-export type ManagedAddress = Address & { id: string }; // Address with DB ID (UUID)
+export type ManagedAddress = Address & { id: string; user_id: string; full_name: string; zip_code: string };
 
-/**
- * Fetches saved shipping addresses for a user from the database.
- */
-export async function getSavedAddresses(userId: string): Promise<ManagedAddress[]> {
-  if (!userId) {
-    console.error('User ID is required to fetch addresses.');
-    return [];
-  }
+async function getAuthenticatedUserId(): Promise<string | null> {
+  const user = await currentUser();
+  return user?.id ?? null;
+}
+
+function mapAddressRow(row: any): ManagedAddress {
+  return {
+    id: row.id,
+    user_id: row.user_id,
+    fullName: row.full_name,
+    full_name: row.full_name,
+    street: row.street,
+    city: row.city,
+    state: row.state,
+    zipCode: row.zip_code,
+    zip_code: row.zip_code,
+    country: row.country,
+  };
+}
+
+/** Fetch only the signed-in user's saved shipping addresses. */
+export async function getSavedAddresses(_userId?: string): Promise<ManagedAddress[]> {
+  const userId = await getAuthenticatedUserId();
+  if (!userId) return [];
+
   try {
-    const result = await query('SELECT id, user_id, full_name, street, city, state, zip_code, country FROM user_addresses WHERE user_id = $1 ORDER BY created_at DESC', [userId]);
-    return result.rows as ManagedAddress[];
+    const result = await query(
+      'SELECT id, user_id, full_name, street, city, state, zip_code, country FROM user_addresses WHERE user_id = $1 ORDER BY created_at DESC',
+      [userId]
+    );
+    return result.rows.map(mapAddressRow);
   } catch (error) {
     console.error('Error fetching saved addresses:', error);
     return [];
   }
 }
 
-/**
- * Adds a new shipping address for a user to the database.
- */
-export async function addShippingAddress(userId: string, addressData: Address): Promise<ManagedAddress | null> {
-  if (!userId) {
-    console.error('User ID is required to add an address.');
-    return null;
-  }
+/** Add an address for the signed-in user; never trust a client-supplied user ID. */
+export async function addShippingAddress(_userId: string, addressData: Address): Promise<ManagedAddress | null> {
+  const userId = await getAuthenticatedUserId();
+  if (!userId || !addressData) return null;
+
   const { fullName, street, city, state, zipCode, country } = addressData;
   try {
     const result = await query(
-      'INSERT INTO user_addresses (user_id, full_name, street, city, state, zip_code, country) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *',
+      'INSERT INTO user_addresses (user_id, full_name, street, city, state, zip_code, country) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id, user_id, full_name, street, city, state, zip_code, country',
       [userId, fullName, street, city, state, zipCode, country]
     );
-    return result.rows[0] as ManagedAddress;
+    const row = result.rows[0];
+    return row ? mapAddressRow(row) : null;
   } catch (error) {
     console.error('Error adding shipping address:', error);
     return null;
   }
 }
 
-/**
- * Updates an existing shipping address in the database.
- */
+/** Update an address only when it belongs to the signed-in user. */
 export async function updateShippingAddress(addressId: string, addressData: Partial<Address>): Promise<ManagedAddress | null> {
-   if (!addressId) {
-    console.error('Address ID is required to update an address.');
-    return null;
-  }
-  // Construct SET clause dynamically
+  const userId = await getAuthenticatedUserId();
+  if (!userId || !addressId) return null;
+
+  const columnMap: Record<string, string> = {
+    fullName: 'full_name',
+    street: 'street',
+    city: 'city',
+    state: 'state',
+    zipCode: 'zip_code',
+    country: 'country',
+  };
   const fields: string[] = [];
-  const values: any[] = [];
-  let paramCount = 1;
-
-  Object.entries(addressData).forEach(([key, value]) => {
-    // Map frontend Address keys to DB column names if they differ, though here they match
-    const dbKey = key === 'zipCode' ? 'zip_code' : key; 
-    if (value !== undefined && ['fullName', 'street', 'city', 'state', 'zipCode', 'country'].includes(key)) {
-      fields.push(`${dbKey} = $${paramCount++}`);
+  const values: unknown[] = [];
+  for (const [key, value] of Object.entries(addressData ?? {})) {
+    const column = columnMap[key];
+    if (column && value !== undefined) {
       values.push(value);
+      fields.push(`${column} = $${values.length}`);
     }
-  });
-
-  if (fields.length === 0) {
-    console.warn('No fields to update for address ID:', addressId);
-    // Optionally fetch and return current address or throw error
-    const currentAddress = await query('SELECT * FROM user_addresses WHERE id = $1', [addressId]);
-    return currentAddress.rows.length > 0 ? currentAddress.rows[0] : null;
   }
-  
-  values.push(addressId); // Add addressId for WHERE clause
-  const queryString = `UPDATE user_addresses SET ${fields.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = $${paramCount} RETURNING *`;
-  
+
   try {
-    const result = await query(queryString, values);
-    if (result.rows.length > 0) {
-      return result.rows[0] as ManagedAddress;
+    if (fields.length === 0) {
+      const current = await query(
+        'SELECT id, user_id, full_name, street, city, state, zip_code, country FROM user_addresses WHERE id = $1 AND user_id = $2',
+        [addressId, userId]
+      );
+      const row = current.rows[0];
+      return row ? mapAddressRow(row) : null;
     }
-    console.error('Address not found or failed to update for ID:', addressId);
-    return null;
+
+    values.push(addressId, userId);
+    const result = await query(
+      `UPDATE user_addresses SET ${fields.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = $${values.length - 1} AND user_id = $${values.length} RETURNING id, user_id, full_name, street, city, state, zip_code, country`,
+      values
+    );
+    const row = result.rows[0];
+    return row ? { id: row.id, user_id: row.user_id, fullName: row.full_name, street: row.street, city: row.city, state: row.state, zipCode: row.zip_code, country: row.country } as ManagedAddress : null;
   } catch (error) {
     console.error('Error updating shipping address:', error);
     return null;
   }
 }
 
-/**
- * Deletes a shipping address from the database.
- */
+/** Delete an address only when it belongs to the signed-in user. */
 export async function deleteShippingAddress(addressId: string): Promise<{ success: boolean; message?: string }> {
-  if (!addressId) {
-    console.error('Address ID is required to delete an address.');
-    return { success: false, message: 'Address ID is required.' };
-  }
+  const userId = await getAuthenticatedUserId();
+  if (!userId || !addressId) return { success: false, message: 'Authentication and address ID are required.' };
+
   try {
-    const result = await query('DELETE FROM user_addresses WHERE id = $1 RETURNING id', [addressId]);
-    if (result.rowCount && result.rowCount > 0) {
-        return { success: true };
-    } else {
-        return { success: false, message: 'Address not found or already deleted.'};
-    }
+    const result = await query(
+      'DELETE FROM user_addresses WHERE id = $1 AND user_id = $2 RETURNING id',
+      [addressId, userId]
+    );
+    return result.rowCount ? { success: true } : { success: false, message: 'Address not found.' };
   } catch (error) {
     console.error('Error deleting shipping address:', error);
     return { success: false, message: 'Failed to delete address due to a server error.' };

@@ -8,7 +8,8 @@ import { Mail, Phone, User as UserIcon } from "lucide-react";
 import ManageUserAddresses from "@/components/profile/ManageUserAddresses";
 import LoadingSpinner from "@/components/shared/LoadingSpinner";
 import { useEffect, useState } from "react";
-import { getOrSyncUserProfile, type AppUser } from "@/actions/userActions"; 
+import { getOrSyncUserProfile } from "@/actions/userActions";
+import type { AppUser } from "@/types"; 
 
 export default function UserProfilePage() {
   const { user: clerkUser, isLoaded: isClerkLoaded } = useUser();

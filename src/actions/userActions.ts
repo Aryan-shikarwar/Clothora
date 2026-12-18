@@ -3,104 +3,106 @@
 
 import { query } from '@/lib/db';
 import { currentUser } from '@clerk/nextjs/server';
-import type { AppUser } from '@/types'; // Ensure AppUser type includes phone_number
+import type { AppUser } from '@/types';
 
-/**
- * Retrieves user profile data from the database.
- * If the user doesn't exist, it creates a new entry using Clerk user data obtained server-side.
- */
+/** Retrieves or creates the profile for the authenticated Clerk user. */
 export async function getOrSyncUserProfile(): Promise<AppUser | null> {
   const clerkUser = await currentUser();
-
-  if (!clerkUser || !clerkUser.id) {
-    console.error('Clerk user or user ID is missing when fetched on server.');
-    return null;
-  }
+  if (!clerkUser?.id) return null;
 
   try {
-    // Try to find the user
-    let dbUserResult = await query('SELECT id, email, full_name, phone_number, created_at, updated_at FROM app_users WHERE id = $1', [clerkUser.id]);
-    
-    if (dbUserResult.rows.length > 0) {
-      // If user exists, check if phone number needs update from Clerk
-      const dbUser = dbUserResult.rows[0] as AppUser;
-      const clerkPrimaryPhoneNumber = clerkUser.phoneNumbers.find(pn => pn.id === clerkUser.primaryPhoneNumberId)?.phoneNumber || null;
-      if (clerkPrimaryPhoneNumber && dbUser.phone_number !== clerkPrimaryPhoneNumber) {
-        const updatedUser = await updateUserProfile(clerkUser.id, { phone_number: clerkPrimaryPhoneNumber });
-        return updatedUser || dbUser; // Return updated or original if update failed
-      }
-      return dbUser;
-    } else {
-      // User not found, create them
-      const primaryEmail = clerkUser.emailAddresses.find(email => email.id === clerkUser.primaryEmailAddressId)?.emailAddress || null;
-      const fullName = clerkUser.fullName || `${clerkUser.firstName || ''} ${clerkUser.lastName || ''}`.trim() || null;
-      const primaryPhoneNumber = clerkUser.phoneNumbers.find(pn => pn.id === clerkUser.primaryPhoneNumberId)?.phoneNumber || null;
+    const existing = await query(
+      'SELECT id, email, full_name, phone_number, created_at, updated_at FROM app_users WHERE id = $1',
+      [clerkUser.id]
+    );
 
-      const insertResult = await query(
-        'INSERT INTO app_users (id, email, full_name, phone_number) VALUES ($1, $2, $3, $4) RETURNING id, email, full_name, phone_number, created_at, updated_at',
-        [clerkUser.id, primaryEmail, fullName, primaryPhoneNumber]
+    const primaryEmail =
+      clerkUser.emailAddresses.find((email) => email.id === clerkUser.primaryEmailAddressId)?.emailAddress ?? null;
+    const fullName =
+      clerkUser.fullName ||
+      `${clerkUser.firstName || ''} ${clerkUser.lastName || ''}`.trim() ||
+      null;
+    const primaryPhone =
+      clerkUser.phoneNumbers.find((phone) => phone.id === clerkUser.primaryPhoneNumberId)?.phoneNumber ?? null;
+
+    if (existing.rows.length) {
+      const updated = await query(
+        `UPDATE app_users
+         SET email = COALESCE($2, email),
+             full_name = COALESCE($3, full_name),
+             phone_number = COALESCE($4, phone_number),
+             updated_at = CURRENT_TIMESTAMP
+         WHERE id = $1
+         RETURNING id, email, full_name, phone_number, created_at, updated_at`,
+        [clerkUser.id, primaryEmail, fullName, primaryPhone]
       );
-      if (insertResult.rows.length > 0) {
-        console.log('New user created in DB:', insertResult.rows[0]);
-        return insertResult.rows[0] as AppUser;
-      } else {
-        console.error('Failed to create user in DB after insert.');
-        return null;
-      }
+      return updated.rows[0] as AppUser;
     }
+
+    const inserted = await query(
+      `INSERT INTO app_users (id, email, full_name, phone_number)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (id) DO UPDATE SET
+         email = COALESCE(EXCLUDED.email, app_users.email),
+         full_name = COALESCE(EXCLUDED.full_name, app_users.full_name),
+         phone_number = COALESCE(EXCLUDED.phone_number, app_users.phone_number),
+         updated_at = CURRENT_TIMESTAMP
+       RETURNING id, email, full_name, phone_number, created_at, updated_at`,
+      [clerkUser.id, primaryEmail, fullName, primaryPhone]
+    );
+    return inserted.rows[0] as AppUser;
   } catch (error) {
-    console.error('Error in getOrSyncUserProfile:', error);
+    console.error('Error syncing authenticated user profile:', error);
     return null;
   }
 }
 
 /**
- * Updates user profile data in the database.
+ * Updates only the authenticated user's own profile.
+ * The user ID argument is retained for call-site compatibility but is never trusted.
  */
-export async function updateUserProfile(userId: string, data: Partial<Pick<AppUser, 'full_name' | 'email' | 'phone_number'>>): Promise<AppUser | null> {
-  if (!userId) {
-    console.error('User ID is required to update profile.');
-    return null;
+export async function updateUserProfile(
+  userId: string,
+  data: Partial<Pick<AppUser, 'full_name' | 'email' | 'phone_number'>>
+): Promise<AppUser | null> {
+  const clerkUser = await currentUser();
+  if (!clerkUser?.id || !userId || clerkUser.id !== userId) return null;
+
+  // Email is synchronized from Clerk's verified primary email, never accepted from this client action.
+  const allowed: Array<keyof Pick<AppUser, 'full_name' | 'phone_number'>> = [
+    'full_name',
+    'phone_number',
+  ];
+  const fields: string[] = [];
+  const values: unknown[] = [];
+
+  for (const key of allowed) {
+    const value = data?.[key];
+    if (value !== undefined) {
+      values.push(value);
+      fields.push(`${key} = $${values.length}`);
+    }
   }
-
-  const fieldsToUpdate: string[] = [];
-  const values: any[] = [];
-  let paramIndex = 1;
-
-  if (data.full_name !== undefined) {
-    fieldsToUpdate.push(`full_name = $${paramIndex++}`);
-    values.push(data.full_name);
-  }
-  if (data.email !== undefined) { 
-    fieldsToUpdate.push(`email = $${paramIndex++}`);
-    values.push(data.email);
-  }
-  if (data.phone_number !== undefined) {
-    fieldsToUpdate.push(`phone_number = $${paramIndex++}`);
-    values.push(data.phone_number);
-  }
-
-
-  if (fieldsToUpdate.length === 0) {
-    console.log('No fields to update for user:', userId);
-    const currentUserData = await query('SELECT id, email, full_name, phone_number, created_at, updated_at FROM app_users WHERE id = $1', [userId]);
-    return currentUserData.rows.length > 0 ? currentUserData.rows[0] as AppUser : null;
-  }
-
-  values.push(userId); // For the WHERE clause
-
-  const queryString = `UPDATE app_users SET ${fieldsToUpdate.join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = $${paramIndex} RETURNING id, email, full_name, phone_number, created_at, updated_at`;
 
   try {
-    const result = await query(queryString, values);
-    if (result.rows.length > 0) {
-      return result.rows[0] as AppUser;
-    } else {
-      console.error('User not found or failed to update for ID:', userId);
-      return null;
+    if (!fields.length) {
+      const current = await query(
+        'SELECT id, email, full_name, phone_number, created_at, updated_at FROM app_users WHERE id = $1',
+        [clerkUser.id]
+      );
+      return (current.rows[0] as AppUser) ?? null;
     }
+
+    values.push(clerkUser.id);
+    const result = await query(
+      `UPDATE app_users SET ${fields.join(', ')}, updated_at = CURRENT_TIMESTAMP
+       WHERE id = $${values.length}
+       RETURNING id, email, full_name, phone_number, created_at, updated_at`,
+      values
+    );
+    return (result.rows[0] as AppUser) ?? null;
   } catch (error) {
-    console.error('Error updating user profile:', error);
+    console.error('Error updating authenticated user profile:', error);
     return null;
   }
 }
