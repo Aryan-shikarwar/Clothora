@@ -1,170 +1,67 @@
-# 👕 Clothora – AI-Powered Custom Clothing Design Platform
+# Clothora
 
-Clothora is a full-stack web application that allows users to design custom clothing using AI, personalize size preferences, and place orders—all through a seamless and modern interface. Whether you're creating a personalized T-shirt or customizing a designer shirt, Clothora offers AI-generated design options and a streamlined shopping experience.
+Clothora is a custom-clothing shopping experience built around AI-assisted design. The app brings product discovery, design creation, personal sizing, and order management into one place.
 
----
+**Live site:** [clothora.vercel.app](https://clothora.vercel.app/)
 
-## 🌐 Live Demo
+## What you can do
 
-🔗 [Visit Clothora](https://clothora.vercel.app/)
+- Create an account and manage your profile.
+- Explore clothing and design options.
+- Use a text prompt as the starting point for an AI-assisted design.
+- Choose a size and save designs to a wishlist.
+- Move through address, payment, and order-confirmation screens.
+- Review orders from the account area.
+- Use the admin area for administrative workflows.
 
+The main application includes routes for the storefront, design flow, sign-in and sign-up, wishlist, profile, orders, checkout, and administration.
 
----
+## Built with
 
-## 🖼️ Preview
+- **Next.js 15** and the App Router
+- **React 18** and TypeScript
+- **Tailwind CSS**
+- **Clerk** for authentication
+- **Genkit with Google AI** for AI workflows
+- **Firebase** and PostgreSQL client tooling
+- **Redux Toolkit** and **TanStack Query** for application state and data fetching
 
-<img width="1919" height="909" alt="image" src="https://github.com/user-attachments/assets/eadc0654-741d-49ac-bbb9-68c02e159803" />
+The repository's `package.json` is the source of truth for the installed dependency versions.
 
----
+## Run locally
 
-## 📁 Project Structure
-
-```
-
-clothora/
-├── client/       # Frontend (Next.js + Tailwind CSS)
-├── server/       # Backend (Express.js + Node.js)
-├── public/       # Public assets (APK, static images)
-├── README.md     # Project documentation
-
-````
-
----
-
-## 🚀 Features
-
-### 👤 User Experience
-- Authentication (Login/Signup)
-- Personalized dashboard
-
-### 🎨 AI-Powered Design
-- Design categories: Tees, Shirts, etc.
-- Text prompt input for AI image generation
-- Design results shown dynamically
-
-### 📏 Customization
-- Choose standard or custom size
-- Wishlist to save favorite designs
-
-### 📦 Order Workflow
-- Address and billing entry
-- Order confirmation and success page
-
-### 📱 Responsive UI
-- Fully mobile-friendly
-- Clean UI with Tailwind CSS
-
----
-
-## 🧠 Tech Stack
-
-### Frontend
-- Next.js
-- Tailwind CSS
-- Axios
-- React Router DOM
-
-### Backend
-- Node.js
-- Express.js
-- Multer (file uploads)
-- Cloudinary (for storing images)
-
-### Database
-- PostgreSQL
-
-### AI
-- Gemini API for design generation
-
----
-
-## ⚙️ Installation
-
-### Prerequisites
-- Node.js (v16+)
-- npm or yarn
-- MongoDB Atlas / PostgreSQL setup
-- API keys for AI and image storage
-
-### Clone the Repository
+You will need Node.js and npm.
 
 ```bash
-git clone https://github.com/alvin-dotcom/clothora.git
-cd clothora
-````
-
-### Setup Client
-
-```bash
-cd client
+git clone https://github.com/Aryan-shikarwar/Clothora.git
+cd Clothora
 npm install
 npm run dev
 ```
 
-### Setup Server
+The development server is configured to use port **9002**. Open [http://localhost:9002](http://localhost:9002).
+
+Some features depend on external services. Configure the required credentials in a local `.env.local` file before testing those flows. Check the application configuration and server actions for the exact variable names expected by the current code. Do not commit real credentials.
+
+To run the Genkit development process:
 
 ```bash
-cd server
-npm install
-npm start
+npm run genkit:dev
 ```
 
----
-
-## 🔐 Environment Variables
-
-### server/.env
-
-```env
-PORT=5000
-MONGODB_URI=your_mongodb_connection_string
-OPENAI_API_KEY=your_openai_key
-CLOUDINARY_API_KEY=your_cloudinary_key
-CLOUDINARY_SECRET=your_cloudinary_secret
-```
-
-### client/.env
-
-```env
-VITE_API_URL=http://localhost:5000
-```
-
----
-
-## 🧪 Future Enhancements
-
-* ✅ Razorpay / Stripe payment integration
-* ⏳ AR-based try-on previews
-* ⏳ Email updates for orders
-* ⏳ Stock and inventory management
-
----
-
-## 🧑‍💻 Author
-
-**Alvin Albert Michael**
-📧 [gmail](mailto:michaelalvinalbert@gmail.com)
-🔗 [LinkedIn](https://linkedin.com/in/alvin-albert-michael)
-🔗 [Portfolio](https://alvinn.vercel.app)
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome!
+## Project checks
 
 ```bash
-# Fork the repo
-# Create a new branch
-# Commit your changes
-# Push and open a pull request
+npm run typecheck
+npm run build
 ```
 
----
+The package currently defines these scripts; use `npm run` to see the full list.
 
-## 📜 License
+## Notes
 
-Licensed under the **MIT License**.
-See [`LICENSE`](./LICENSE) for details.
+This README describes the application structure and dependencies currently present in the repository. External payment, AI, authentication, and data services may need their own configuration before the related flows work locally.
 
+## License
 
+See the repository's license file for the applicable terms.
