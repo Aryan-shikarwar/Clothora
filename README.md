@@ -62,6 +62,6 @@ The package currently defines these scripts; use `npm run` to see the full list.
 
 This README describes the application structure and dependencies currently present in the repository. External payment, AI, authentication, and data services may need their own configuration before the related flows work locally.
 
-## License
+## Project and licensing notes
 
-See the repository's license file for the applicable terms.
+This repository contains a working adaptation of a custom-clothing storefront. The visible application features depend on external services and credentials; verify each integration before presenting it as a production checkout or AI design service. A license file is not currently included, so confirm the rights to inherited source and assets before redistribution.
